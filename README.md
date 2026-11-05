@@ -1,86 +1,119 @@
-# GLITCH SLICES — BY MR TRONCH
+# GLITCH SLICES
+### BY MR TRONCH
 
-Aplicación de cámara en vivo con diez composiciones, adaptada del proyecto Python. Interfaz amarillo ácido `#F0FF32`, negro `#141512`, carbón `#292B24`, Arial y texto en mayúsculas.
+## [↗ ABRIR LA EXPERIENCIA EN LA WEB](https://mrtronch.github.io/GlitchSlices/)
 
-## Ejecutar
+**Una cámara, un rostro y diez formas de alterar la imagen.**
 
-Puedes abrir INICIAR_WEB.bat para servirla con Python 3.11, ya disponible en esta computadora. Después abre la dirección que muestra. También puedes usar Node.js; no necesitas instalar paquetes.
+GLITCH SLICES transforma el movimiento en recortes, repeticiones y desplazamientos: los ojos se multiplican, las facciones cambian de lugar y cada gesto modifica el retrato. La pantalla funciona como un espejo inestable, donde la cara deja de ocupar su sitio habitual y se convierte en material para experimentar.
+
+**[¡Prende la cámara y prueba los efectos! →](https://mrtronch.github.io/GlitchSlices/)**
+
+No necesitas instalar una aplicación. Abre la web, activa la cámara y permite su acceso.
+
+---
+
+## Cómo jugar
+
+- **Elige un efecto** con los botones numerados: clic en computadora o tap en celular.
+- **Muévete frente a la cámara** para transformar el retrato.
+- **Activa GESTOS** para seleccionar un botón manteniendo la punta del índice sobre él durante 900 ms. Retira el dedo antes de volver a seleccionarlo.
+- **Graba tu composición** y vuelve a pulsar el botón para detener y guardar el video.
+
+La grabación incluye la imagen con efectos y el filtro si está activo. No incluye botones, textos de interfaz ni audio.
+
+## Diez efectos
+
+| Modo | Efecto | Qué hace |
+| --- | --- | --- |
+| 1 | **Pirámide** | Franjas de rostro y cuerpo con cambios progresivos de escala y manos ampliadas. |
+| 2 | **Invertido** | Recortes escalonados que alteran las proporciones del retrato y el cuerpo. |
+| 3 | **Mosaico** | Cuadros que repiten y desplazan fragmentos del rostro y el torso. |
+| 4 | **Bandas de ojos** | Repeticiones horizontales de los ojos que expanden la cabeza. |
+| 5 | **Multiojos** | Una composición de ojos multiplicados sobre el rostro. |
+| 6 | **Collage** | Cabello, ojos, nariz y boca reorganizados en un collage de recortes. |
+| 7 | **Retrato infinito** | Retratos anidados que convergen en un ojo. |
+| 8 | **Cubo de cristal** | Planos fotográficos con refracción y reflejos. |
+| 9 | **Aros temporales** | Seis aros que giran lentamente alrededor de un centro ocular fijo. |
+| 10 | **Time Warp Scan** | Franjas temporales que dibujan el movimiento en la mitad derecha de la imagen. |
+
+## Controles y opciones
+
+| Control | Acción |
+| --- | --- |
+| **1–9 / 0** | Seleccionar los efectos 1–9 / 10 en computadora. |
+| **AUTO** | Cambiar de efecto automáticamente, con intervalo de 4 a 12 segundos. |
+| **ESPEJO / tecla F** | Invertir horizontalmente la cámara. |
+| **FILTRO** | Intensificar los colores y añadir un grano suave. Comienza desactivado. |
+| **GESTOS** | Seleccionar efectos con la punta del índice. Comienza desactivado. |
+| **Tecla T** | Activar o desactivar AUTO. |
+| **CÁMARA** | Elegir una cámara en computadora o alternar frontal/trasera en dispositivos táctiles, cuando estén disponibles. |
+| **GRABAR** | Iniciar la grabación; pulsar de nuevo para finalizarla. |
+| **PANTALLA COMPLETA** | Mostrar la cámara y el selector de efectos en una vista inmersiva. |
+
+La interfaz se adapta a computadora, celular y tablet, en vertical u horizontal. Al grabar, se conserva la resolución inicial del video aunque cambie la orientación de la pantalla.
+
+## Navegadores y dispositivos
+
+El proyecto incorpora una ruta de detección para **Safari en iPhone, iPad y Mac**, además del procesamiento en segundo plano utilizado por otros navegadores compatibles. En móvil se reduce la resolución de procesamiento para aligerar los efectos.
+
+- Usa un navegador actualizado y permite el acceso a la cámara.
+- La experiencia necesita **HTTPS** o **localhost**.
+- El formato de grabación depende del navegador; se prioriza **MP4 en Apple** cuando está disponible.
+- Al finalizar aparece una vista previa para descargar el video y, si el dispositivo lo admite, compartirlo o guardarlo mediante sus opciones nativas.
+- La fluidez depende de la cámara y la capacidad del dispositivo.
+
+Las pruebas automatizadas incluyen Chromium y WebKit en Windows. La cámara física y el guardado en iOS/macOS todavía requieren validación en dispositivos Apple reales. Consulta los detalles en [Compatibilidad Apple](docs/APPLE-COMPATIBILITY.md).
+
+## Cámara y procesamiento
+
+Los fotogramas de la cámara se procesan en el navegador; el código del proyecto no los sube a un servidor. La detección utiliza **MediaPipe Tasks Vision**, cuyos modelos y archivos se descargan desde jsDelivr y Google, por lo que se necesita conexión a Internet para cargarlos.
+
+## Ejecutar en tu computadora
+
+Para probar la experiencia basta con abrir la [web publicada](https://mrtronch.github.io/GlitchSlices/). Si quieres trabajar con el código:
+
+1. Descarga o clona este repositorio.
+2. Con Node.js instalado, abre una terminal dentro de la carpeta del proyecto.
+3. Ejecuta:
 
 ```sh
 npm start
 ```
 
-Abre `http://127.0.0.1:4173`. Activa la cámara y concede permiso. La detección carga MediaPipe Tasks Vision 0.10.20 y modelos oficiales desde jsDelivr y Google; necesita conexión a Internet. Las imágenes de cámara se procesan localmente en el navegador y no se envían a un servidor.
+Abre **http://127.0.0.1:4173/** y activa la cámara. No es necesario instalar dependencias para iniciar este servidor.
 
-También sirve cualquier servidor estático con HTTPS o localhost. Abrir el HTML directamente como archivo no permite iniciar correctamente la cámara y el worker.
+En Windows también puedes usar `INICIAR_WEB.bat` si tienes instalada la versión de Python que utiliza ese archivo. Evita abrir `index.html` directamente: la cámara y los módulos necesitan un servidor.
 
-## Controles
-
-- Clic o tap: diez botones con número e icono. 1–9 y 0: efectos 1–10.
-- AUTO: cambia de modo cada ocho segundos.
-- ESPEJO: invierte la cámara. Tecla F.
-- GESTOS: punta del índice sobre un botón durante 900 ms; salir del objetivo antes de repetir. No cuenta dedos. Desactivado inicialmente para ahorrar recursos.
-- Tecla T: automático. Intervalo ajustable de 4 a 12 segundos.
-- Selector de cámara en desktop; cambio frontal/trasera en dispositivos táctiles, cuando está disponible.
-- Grabar/detener: descarga WebM o MP4 según compatibilidad. Sin audio, marca, botones, puntos de diagnóstico ni interfaz.
-- Pantalla completa o vista inmersiva: solo cámara y selector de efectos. ESC en desktop; doble tap/clic sobre la imagen para salir. Un tap muestra brevemente un botón de salida.
-
-## Diseño responsive
-
-En desktop y horizontal el selector ocupa dos columnas en el lateral derecho. En celular vertical ocupa dos filas de cinco en la parte inferior. Los botones tienen un mínimo de 44 × 44 px.
-
-Girar o entrar en pantalla completa no recrea el stream ni detiene la grabación. Mientras se graba, la resolución del canvas se fija para evitar videos con dimensiones cambiantes; la vista adapta su recorte sin deformar la imagen. El archivo conserva el encuadre con el que comenzó la grabación.
-
-## Logo
-
-Colocar el PNG definitivo en `assets/logo.png`. Al comenzar la experiencia aparece un segundo y se desvanece. Sin ese archivo, la experiencia continúa sin una marca inventada. Está ignorado provisionalmente por Git; quitar esa regla cuando el PNG definitivo esté aprobado para publicarse.
-
-## Motor de efectos
-
-El motor está en `src/effects.js`, separado de controles y cámara. La inferencia corre en `src/vision-worker.js`, fuera del hilo de interfaz. La caché temporal se limita a cuatro frames de hasta 640 px de ancho.
-
-1. Mosaico: cuadrados completos, máscara de persona para elegir fuentes, rasgos solo en rostro y piezas del torso.
-2. Pirámide: diez franjas de cuerpo, ocho de cabeza y manos ampliadas con pose.
-3. Invertido: franjas corporales de alturas variables, cuatro de cabeza y manos ampliadas (1.2×, como está implementado en el código original).
-4. Bandas de ojos: siete franjas altas con fotogramas actuales y anteriores; nariz y boca originales.
-5. Multiojos: trece recortes, sin rotación.
-6. Collage: composición escalonada de cabello, ojos, nariz, mejillas y labios.
-7. Retrato infinito: retratos ovalados anidados que terminan en un ojo.
-8. Cubo de cristal: planos fotográficos refractados, reflejos y dispersión cromática, sin líneas blancas.
-9. Aros: seis aros con giro lento, fuentes temporales y centro ocular fijo.
-10. Slit scan: bandas de ancho / 256, recorrido de tres segundos en la mitad derecha y cámara actual en la izquierda.
-
-Se preservan composición, parámetros y secuencias de la versión de escritorio. Las diferencias de modelos y rasterización Canvas frente a OpenCV requieren valoración visual en cámara real; el cubo usa planos divididos en triángulos y el reflejo se calcula en canvas, no un material 3D con trazado de rayos.
-
-## GitHub Pages
-
-El contenido de esta carpeta es el sitio: subirlo a la raíz de un repositorio y habilitar Pages desde la rama deseada y la carpeta raíz. Todas las rutas del sitio son relativas, incluyendo el worker; admite la URL de un proyecto en GitHub Pages. `.nojekyll` evita que se procesen los archivos como Jekyll.
-
-No se ha publicado ni creado un repositorio remoto. No incluir el entorno Python, backups, videos de prueba ni capturas personales. La carpeta Python y su respaldo permanecen intactos.
-
-## Verificación
+### Pruebas
 
 ```sh
 npm test
 ```
 
-Consulta `docs/VALIDACION.md` para las pruebas del navegador y límites pendientes. El PDF de dirección se conserva como referencia en `docs/brief-interfaz-web.pdf`; prevalece la corrección de autoría a MR TRONCH y el código original cuando un pie de imagen del PDF describe de forma distinta un efecto.
+Ver [validación del proyecto](docs/VALIDACION.md) y [compatibilidad Apple](docs/APPLE-COMPATIBILITY.md).
 
-## Recursos
+## Estructura del proyecto
 
-- [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js)
-- [MediaPipe Image Segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter/web_js)
+- `index.html` y `styles.css`: interfaz adaptable, controles y animaciones.
+- `src/app.js`: cámara, interacción y grabación.
+- `src/effects.js` y `src/body-slices.js`: composiciones y recortes.
+- `src/vision-client.js`, `src/vision-runtime.js` y `src/vision-worker.js`: detección y alternativas de compatibilidad.
+- `assets/`: recursos gráficos y tipografía.
+- `tests/`: pruebas automatizadas.
+- `docs/`: documentación y referencias del proyecto.
 
-MediaPipe y sus modelos conservan sus licencias originales. La licencia de distribución del código artístico queda a elección del autor; no se añade una licencia abierta sin su decisión.
+## Créditos
 
+**Concepto y dirección artística: MR TRONCH.**
 
-FILTRO opcional: color más intenso y grano suave, incluido en el video grabado. Desactivado por defecto en móvil y escritorio. Perfil móvil: captura preferida 640x480, procesamiento máximo 640 px por lado según orientación; cristal calculado a menor resolución. Gestos disponibles en móvil y escritorio.
+Desarrollado con asistencia de IA a partir del proyecto original de efectos en Python.
 
+Tecnologías: JavaScript, Canvas 2D, MediaPipe Tasks Vision y APIs de cámara y grabación del navegador. Tipografía de títulos: **Archivo Black**, distribuida con su licencia OFL en `assets/fonts/`.
 
-Orden actualizado: 1 PIRÁMIDE (antes 2), 2 INVERTIDO (antes 3), 3 MOSAICO (antes 1), y 4–10 sin cambios. Pirámide/invertido usan el rostro para colocar los recortes sin depender de pose corporal. Seguimiento suavizado y tolerancia breve a pérdidas de detección. Cristal con reflejos reutilizados y cálculo reducido.
+MediaPipe, sus modelos y los recursos de terceros conservan sus respectivas licencias. Este repositorio no establece una licencia abierta para el código artístico.
 
-Revisión final: cuerpo detectado cuando está disponible, con respaldo basado en rostro. La pérdida de pose no desactiva el efecto. Fuente de títulos Archivo Black incluida localmente con licencia OFL, controles en Arial.
+---
 
-## Compatibilidad Apple (noviembre de 2026)
+### [↗ ENTRAR A GLITCH SLICES](https://mrtronch.github.io/GlitchSlices/)
 
-Se añadió una ruta de detección para Safari/iOS/iPadOS, grabación MP4 cuando está soportada y una vista previa para descargar o compartir el video. Ver [APPLE-COMPATIBILITY.md](docs/APPLE-COMPATIBILITY.md). Usar HTTPS y Safari actualizado. Los cambios están en esta carpeta; todavía hay que subirlos a GitHub para actualizar el sitio público.
