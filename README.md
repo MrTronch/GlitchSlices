@@ -80,3 +80,7 @@ FILTRO opcional: color más intenso y grano suave, incluido en el video grabado.
 Orden actualizado: 1 PIRÁMIDE (antes 2), 2 INVERTIDO (antes 3), 3 MOSAICO (antes 1), y 4–10 sin cambios. Pirámide/invertido usan el rostro para colocar los recortes sin depender de pose corporal. Seguimiento suavizado y tolerancia breve a pérdidas de detección. Cristal con reflejos reutilizados y cálculo reducido.
 
 Revisión final: cuerpo detectado cuando está disponible, con respaldo basado en rostro. La pérdida de pose no desactiva el efecto. Fuente de títulos Archivo Black incluida localmente con licencia OFL, controles en Arial.
+
+## Compatibilidad Apple (noviembre de 2026)
+
+Se añadió una ruta de detección para Safari/iOS/iPadOS, grabación MP4 cuando está soportada y una vista previa para descargar o compartir el video. Ver [APPLE-COMPATIBILITY.md](docs/APPLE-COMPATIBILITY.md). Usar HTTPS y Safari actualizado. Los cambios están en esta carpeta; todavía hay que subirlos a GitHub para actualizar el sitio público.
