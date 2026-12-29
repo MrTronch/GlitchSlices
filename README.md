@@ -17,7 +17,7 @@ No necesitas instalar una aplicación. Abre la web, activa la cámara y permite 
 
 - **Elige un efecto** con los botones numerados: clic en computadora o tap en celular.
 - **Muévete frente a la cámara** para transformar el retrato.
-- **Activa GESTOS** para seleccionar un botón manteniendo la punta del índice sobre él durante 900 ms. Retira el dedo antes de volver a seleccionarlo.
+- **En desktop, GESTOS comienza activado en DEDOS (1–10).** En opciones puedes elegir APUNTAR (índice sobre un botón durante 900 ms) o DEDOS (suma de ambas manos, de 1 a 10, mantenida 850 ms). En móvil se usa tap.
 - **Graba tu composición** y vuelve a pulsar el botón para detener y guardar el video.
 
 La grabación incluye la imagen con efectos y el filtro si está activo. No incluye botones, textos de interfaz ni audio.
@@ -44,8 +44,8 @@ La grabación incluye la imagen con efectos y el filtro si está activo. No incl
 | **1–9 / 0** | Seleccionar los efectos 1–9 / 10 en computadora. |
 | **AUTO** | Cambiar de efecto automáticamente, con intervalo de 4 a 12 segundos. |
 | **ESPEJO / tecla F** | Invertir horizontalmente la cámara. |
-| **FILTRO** | Intensificar los colores y añadir un grano suave. Comienza desactivado. |
-| **GESTOS** | Seleccionar efectos con la punta del índice. Comienza desactivado. |
+| **FILTRO** | Blanco y negro, contraste ligeramente aumentado y grano suave. Comienza activado en móvil y escritorio. |
+| **GESTOS** | Activo por defecto en desktop en DEDOS (1–10). Puedes cambiar a APUNTAR desde CONTROL DE MANO. En móvil se mantiene el tap. |
 | **Tecla T** | Activar o desactivar AUTO. |
 | **CÁMARA** | Elegir una cámara en computadora o alternar frontal/trasera en dispositivos táctiles, cuando estén disponibles. |
 | **GRABAR** | Iniciar la grabación; pulsar de nuevo para finalizarla. |
@@ -83,7 +83,7 @@ npm start
 
 Abre **http://127.0.0.1:4173/** y activa la cámara. No es necesario instalar dependencias para iniciar este servidor.
 
-En Windows también puedes usar `INICIAR_WEB.bat` si tienes instalada la versión de Python que utiliza ese archivo. Evita abrir `index.html` directamente: la cámara y los módulos necesitan un servidor.
+En Windows, haz doble clic en `INICIAR_WEB.bat`: con Python 3 instalado, inicia el servidor y abre el navegador automáticamente. Reutiliza la instancia del mismo sitio o busca otro puerto si está ocupado. Deja la ventana del servidor abierta mientras usas la web. Evita abrir `index.html` directamente: la cámara y los módulos necesitan un servidor.
 
 ### Pruebas
 
@@ -117,3 +117,7 @@ MediaPipe, sus modelos y los recursos de terceros conservan sus respectivas lice
 
 ### [↗ ENTRAR A GLITCH SLICES](https://mrtronch.github.io/GlitchSlices/)
 
+
+### Selector desktop
+
+Los diez efectos aparecen en una sola columna vertical en el lateral derecho, también en pantalla completa. En ventanas de poca altura el selector permite desplazamiento vertical. Los controles por teclado y clic continúan disponibles. El reconocimiento de dedos necesita que las manos estén visibles y con buena iluminación.

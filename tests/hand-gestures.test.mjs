@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {countRaisedFingers,totalRaisedFingers} from '../src/hand-gestures.js';
+function hand(mask){const h=Array.from({length:21},()=>({x:.5,y:.9,z:0}));h[1]={x:.43,y:.78};h[2]={x:.34,y:.69};h[3]=mask&1?{x:.25,y:.60}:{x:.47,y:.62};h[4]=mask&1?{x:.16,y:.51}:{x:.55,y:.63};for(let finger=0;finger<4;finger++){const n=5+finger*4,x=.4+finger*.1;h[n]={x,y:.6};h[n+1]={x,y:.4};h[n+2]=mask&(2<<finger)?{x,y:.25}:{x:x+.05,y:.55};h[n+3]=mask&(2<<finger)?{x,y:.1}:{x:x+.04,y:.65};}return h;}
+test('all 32 combinations of raised fingers, including index alone',()=>{for(let mask=0;mask<32;mask++){const count=mask.toString(2).replaceAll('0','').length;assert.equal(countRaisedFingers(hand(mask)),count,'mask '+mask);}});
+test('mirrored and rotated hands preserve the count',()=>{for(const mask of [0,2,6,14,30,31]){const original=hand(mask),count=countRaisedFingers(original);assert.equal(countRaisedFingers(original.map(p=>({...p,x:1-p.x}))),count);assert.equal(countRaisedFingers(original.map(p=>({...p,x:p.y,y:1-p.x}))),count);}});
+test('two hands choose up to 10 and missing landmarks are ignored',()=>{assert.equal(totalRaisedFingers([hand(31),hand(31)]),10);assert.equal(totalRaisedFingers([hand(31),hand(2)]),6);assert.equal(totalRaisedFingers([]),0);assert.equal(countRaisedFingers([{}]),0);});

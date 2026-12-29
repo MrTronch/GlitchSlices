@@ -1,7 +1,17 @@
 @echo off
 cd /d "%~dp0"
-echo GLITCH SLICES - BY MR TRONCH
-echo Abre http://127.0.0.1:4173 en el navegador.
-echo Deja esta ventana abierta mientras usas la web.
-py -3.11 -m http.server 4173 --bind 127.0.0.1
-if errorlevel 1 pause
+where py >nul 2>nul
+if not errorlevel 1 (
+    py -3 launch_web.py
+    if errorlevel 1 pause
+    exit /b
+)
+where python >nul 2>nul
+if not errorlevel 1 (
+    python launch_web.py
+    if errorlevel 1 pause
+    exit /b
+)
+echo INSTALA PYTHON 3 PARA USAR ESTE INICIADOR.
+echo TAMBIEN PUEDES ABRIR https://mrtronch.github.io/GlitchSlices/
+pause

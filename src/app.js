@@ -1,3 +1,4 @@
+import {totalRaisedFingers} from './hand-gestures.js';
 import {VisionClient} from './vision-client.js';
 import {appleBrowser,recordingMime} from './platform.js';
 import {EffectsEngine,names} from './effects.js';
@@ -7,15 +8,18 @@ const $=id=>document.getElementById(id),video=$('video'),output=$('output'),stag
 const canvasFilterSupported='filter' in input;
 const apple=appleBrowser();
 const mobile=matchMedia("(pointer:coarse)").matches||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
-const state={filter:false,mode:1,autoSeconds:8,auto:false,mirror:true,gestures:false,stream:null,active:false,recording:false,facing:'user',vision:null,lastVision:0,nextMode:0,worker:null,workerReady:false,busy:false,lastInference:0,lastVideoTime:-1,frames:0,fps:0};
+const state={filter:true,mode:1,autoSeconds:8,auto:false,mirror:true,gestures:!mobile,gestureMode:'fingers',stream:null,active:false,recording:false,facing:'user',vision:null,lastVision:0,nextMode:0,worker:null,workerReady:false,busy:false,lastInference:0,lastVideoTime:-1,frames:0,fps:0};
 $('filter').checked=state.filter;
+$('gestures').checked=state.gestures;
+$('gesture-mode').value=state.gestureMode;
+document.body.classList.toggle('desktop-controls',!mobile);
 const effectOrder=[2,3,1,4,5,6,7,8,9,10];
-const engine=new EffectsEngine(),dwell=new DwellSelector(900);let visionClient=null,savedFile=null,savedName=null,recorder=null,chunks=[],recordStart=0,recordShape=null,toastTimer,exitTimer,initPromise,lastTick=performance.now(),lockedBlobURL=null;
+const engine=new EffectsEngine(),dwell=new DwellSelector(900),fingerDwell=new DwellSelector(850);let visionClient=null,savedFile=null,savedName=null,recorder=null,chunks=[],recordStart=0,recordShape=null,toastTimer,exitTimer,initPromise,lastTick=performance.now(),lockedBlobURL=null;
 
 const buttons=effectOrder.map((original,i)=>{const button=document.createElement('button');button.type='button';button.className='effect';button.dataset.mode=i+1;button.setAttribute('aria-label',`EFECTO ${i+1}: ${names[original-1]}`);button.setAttribute('aria-pressed',String(i===0));button.innerHTML=`<span>${i+1}</span>${effectIcons[original-1]}`;button.addEventListener('click',()=>select(i+1));$('effects').append(button);return button;});
 for(const id of ['camera','options','fullscreen'])$(id==='options'?'options-button':id).innerHTML=icons[id];
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200);}
-function reset(){engine.reset();state.vision=null;state.lastVision=0;dwell.reset();buttons.forEach(b=>b.style.removeProperty('--progress'));$('pointer').hidden=true;}
+function reset(){engine.reset();state.vision=null;state.lastVision=0;dwell.reset();fingerDwell.reset();buttons.forEach(b=>b.style.removeProperty('--progress'));$('pointer').hidden=true;}
 function select(mode,manual=true){if(manual){state.auto=false;$('auto').checked=false;}if(state.mode===mode)return;state.mode=mode;engine.reset();buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode-1)));const active=buttons[mode-1];active.classList.remove('select-pop');void active.offsetWidth;active.classList.add('select-pop');}
 function acceptVision(data){
  if(data.time<state.lastReset)return;
@@ -51,9 +55,30 @@ async function openCamera(deviceId){
 async function enumerateCameras(){const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const current=state.stream?.getVideoTracks()[0].getSettings?.().deviceId;$('device').replaceChildren(...devices.map((d,i)=>{const option=document.createElement('option');option.value=d.deviceId;option.textContent=(d.label||`CÁMARA ${i+1}`).toUpperCase();option.selected=d.deviceId===current;return option;}));}
 async function start(){if(state.loading)return;state.loading=true;$('start').disabled=true;$('status').textContent='PREPARANDO CÁMARA Y DETECCIÓN…';try{await Promise.all([workerInit(),openCamera()]);$('welcome').hidden=true;$('record').disabled=typeof MediaRecorder==='undefined'||!output.captureStream;try{await fetch('./assets/logo.png',{method:'HEAD'}).then(async r=>{if(!r.ok)return;$('intro-logo').src='./assets/logo.png';$('intro').hidden=false;setTimeout(()=>{$('intro').classList.add('fade');setTimeout(()=>$('intro').hidden=true,700);},1000);});}catch{} }catch(e){state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;state.active=false;$('status').textContent=errorMessage(e);$('start').disabled=false;}finally{state.loading=false;}}
 function ensureSize(){const rect=stage.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);let w,h;if(state.recording&&recordShape){[w,h]=recordShape;}else{w=Math.min(mobile?640:960,Math.max(320,Math.round(rect.width)));h=Math.round(w/aspect);const cap=mobile?640:1280;if(h>cap){w=Math.round(w*cap/h);h=cap;}}if(output.width!==w||output.height!==h){output.width=w;output.height=h;source.width=w;source.height=h;state.lastReset=performance.now();reset();}}
-const grain=document.createElement('canvas');grain.width=grain.height=128;const gx=grain.getContext('2d'),noise=gx.createImageData(128,128);for(let i=0;i<noise.data.length;i+=4){const v=Math.random()> .5?255:0;noise.data[i]=noise.data[i+1]=noise.data[i+2]=v;noise.data[i+3]=14;}gx.putImageData(noise,0,0);function applyGrain(){const ctx=output.getContext('2d');ctx.save();ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,output.width,output.height);ctx.restore();}
-function drawSource(){const t=cover(video.videoWidth,video.videoHeight,source.width,source.height);input.save();input.clearRect(0,0,source.width,source.height);if(state.mirror){input.translate(source.width,0);input.scale(-1,1);}input.filter=state.filter?"saturate(1.3) contrast(1.08) brightness(1.035)":"none";input.drawImage(video,t.x,t.y,video.videoWidth*t.scale,video.videoHeight*t.scale);input.restore();if(state.filter&&!canvasFilterSupported){const image=input.getImageData(0,0,source.width,source.height),d=image.data;for(let i=0;i<d.length;i+=4){const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];for(let k=0;k<3;k++)d[i+k]=((l+(d[i+k]-l)*1.3-128)*1.08+128)*1.035;}input.putImageData(image,0,0);}}
-function handSelection(now){buttons.forEach(b=>b.style.setProperty('--progress','0'));const hands=state.vision?.hands||[];if(!state.gestures||!hands.length||now-state.lastVision>400){if(now-state.lastVision>400)dwell.reset();$('pointer').hidden=true;return;}const rect=stage.getBoundingClientRect();let target=null,point=null;for(const hand of hands){const p=pointOnStage(hand[8],output,rect);const hit=buttons.find(b=>{const r=b.getBoundingClientRect();return p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom;});if(hit){target=Number(hit.dataset.mode);point=p;break;}point=p;}$('pointer').hidden=!point||document.body.classList.contains('immersive');if(point){$('pointer').style.left=`${point.x-rect.left}px`;$('pointer').style.top=`${point.y-rect.top}px`;}const selected=dwell.update(target,now);if(target)buttons[target-1].style.setProperty('--progress',String(dwell.progress));if(selected){const latch=selected;select(selected);dwell.latched=latch;}}
+const grain=document.createElement('canvas');grain.width=grain.height=128;const gx=grain.getContext('2d'),noise=gx.createImageData(128,128);for(let i=0;i<noise.data.length;i+=4){const v=Math.random()> .5?255:0;noise.data[i]=noise.data[i+1]=noise.data[i+2]=v;noise.data[i+3]=10;}gx.putImageData(noise,0,0);function applyGrain(){const ctx=output.getContext('2d');
+ // Apply the look after the effects so reflections and temporal slices stay monochrome too.
+ if(canvasFilterSupported){ctx.save();ctx.filter='grayscale(1) contrast(1.16)';ctx.drawImage(output,0,0);ctx.restore();}
+ else{const frame=ctx.getImageData(0,0,output.width,output.height),d=frame.data;for(let i=0;i<d.length;i+=4){const l=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]-127.5)*1.16+127.5;d[i]=d[i+1]=d[i+2]=l;}ctx.putImageData(frame,0,0);}
+ ctx.save();ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,output.width,output.height);ctx.restore();}
+function drawSource(){const t=cover(video.videoWidth,video.videoHeight,source.width,source.height);input.save();input.clearRect(0,0,source.width,source.height);if(state.mirror){input.translate(source.width,0);input.scale(-1,1);}input.drawImage(video,t.x,t.y,video.videoWidth*t.scale,video.videoHeight*t.scale);input.restore();}
+function handSelection(now){
+ buttons.forEach(b=>b.style.setProperty('--progress','0'));
+ const hands=state.vision?.hands||[],hint=$('gesture-status');
+ hint.hidden=mobile||!state.gestures||!state.active;
+ if(mobile||!state.gestures||!hands.length||now-state.lastVision>400){dwell.reset();fingerDwell.reset();$('pointer').hidden=true;if(!hint.hidden)hint.textContent=state.gestureMode==='fingers'?'MUESTRA DE 1 A 10 DEDOS':'APUNTA A UN EFECTO CON EL ÍNDICE';return;}
+ if(state.gestureMode==='fingers'){
+  $('pointer').hidden=true;dwell.reset();
+  const count=totalRaisedFingers(hands,output.width/output.height),selected=fingerDwell.update(count||null,now);
+  hint.textContent=count?`${count} ${count===1?'DEDO':'DEDOS'} · MANTÉN UN MOMENTO`:'MUESTRA DE 1 A 10 DEDOS';
+  if(count)buttons[count-1].style.setProperty('--progress',String(fingerDwell.progress));
+  if(selected)select(selected);return;
+ }
+ fingerDwell.reset();hint.textContent='APUNTA A UN EFECTO CON EL ÍNDICE';
+ const rect=stage.getBoundingClientRect();let target=null,point=null;
+ for(const hand of hands){const p=pointOnStage(hand[8],output,rect);const hit=buttons.find(b=>{const r=b.getBoundingClientRect();return p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom;});if(hit){target=Number(hit.dataset.mode);point=p;break;}point=p;}
+ $('pointer').hidden=!point;if(point){$('pointer').style.left=`${point.x-rect.left}px`;$('pointer').style.top=`${point.y-rect.top}px`;}
+ const selected=dwell.update(target,now);if(target)buttons[target-1].style.setProperty('--progress',String(dwell.progress));if(selected)select(selected);
+}
 async function tick(now){requestAnimationFrame(tick);if(document.hidden||!state.active||!state.workerReady||!video.videoWidth||video.readyState<2)return;ensureSize();if(state.auto&&now>=state.nextMode){select(state.mode%10+1,false);state.nextMode=now+state.autoSeconds*1000;}drawSource();const fresh=now-state.lastVision<800?state.vision:null;engine.render(source,output,fresh,effectOrder[state.mode-1],now,1.5);if(state.filter)applyGrain();if(!state.busy&&now-state.lastInference>=(mobile?135:100)&&video.currentTime!==state.lastVideoTime){state.busy=true;state.lastInference=now;state.lastVideoTime=video.currentTime;try{const data=await visionClient.analyze(source,{time:now,mode:effectOrder[state.mode-1],gestures:state.gestures,mobile});acceptVision(data);}catch(e){state.visionError=e.message;console.warn('Vision frame:',e.message);}finally{state.busy=false;}}handSelection(now);state.fps=state.fps*.9+1000/Math.max(1,now-lastTick)*.1;lastTick=now;state.frames++;if(state.recording){const elapsed=Math.floor((now-recordStart)/1000);$('record-time').textContent=`${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;}}
 function downloadRecording(){if(!lockedBlobURL)return;const link=document.createElement('a');link.href=lockedBlobURL;link.download=savedName;document.body.append(link);link.click();link.remove();}
 function startRecording(){
@@ -89,7 +114,8 @@ $('auto').addEventListener('change',e=>{state.auto=e.target.checked;state.nextMo
 $('auto-seconds').addEventListener('input',e=>{state.autoSeconds=Number(e.target.value);$('auto-value').textContent=state.autoSeconds+' S';if(state.auto)state.nextMode=performance.now()+state.autoSeconds*1000;});
 $('filter').addEventListener('change',e=>{state.filter=e.target.checked;engine.reset();});
 $('mirror').addEventListener('change',e=>{state.mirror=e.target.checked;state.lastReset=performance.now();reset();});
-$('gestures').addEventListener('change',e=>{state.gestures=e.target.checked;dwell.reset();});
+$('gestures').addEventListener('change',e=>{state.gestures=e.target.checked;dwell.reset();fingerDwell.reset();$('pointer').hidden=true;});
+$('gesture-mode').addEventListener('change',e=>{state.gestureMode=e.target.value;dwell.reset();fingerDwell.reset();$('pointer').hidden=true;});
 $('record').addEventListener('click',()=>state.recording?stopRecording():startRecording());
 $('options-button').addEventListener('click',()=>{const opened=$('options').hidden;$('options').hidden=!opened;$('options-button').setAttribute('aria-expanded',String(opened));});
 $('camera').addEventListener('click',async()=>{try{if(!state.stream){await start();return;}if(matchMedia('(pointer:coarse)').matches){state.facing=state.facing==='user'?'environment':'user';await openCamera();}else{await enumerateCameras();$('camera-dialog').showModal();}}catch(e){toast(errorMessage(e));}});

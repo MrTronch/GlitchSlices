@@ -19,7 +19,7 @@ Actualización local: 4 de noviembre de 2026. La publicación de GitHub Pages to
 Abrir el sitio HTTPS directamente en Safari actualizado, permitir cámara y probar:
 
 1. Los diez modos, incluidos cuerpo y manos de 1/2, mosaico, cristal y slit scan.
-2. FILTRO y GESTOS; el filtro debe comenzar desactivado.
+2. FILTRO y GESTOS; el filtro debe comenzar activado.
 3. Giro vertical/horizontal y pantalla completa con salida.
 4. Cámara frontal/trasera (iPhone/iPad), selección de cámara (Mac).
 5. Grabar, detener y reproducir la vista previa; descargar o compartir el archivo.
@@ -33,3 +33,5 @@ Las pruebas automatizadas con WebKit en Windows no equivalen a probar Safari en 
 - Chromium/Edge con cámara simulada: ruta worker, ruta Apple en el documento y alternativa tras fallo del worker; diez modos, filtro, tres tamaños de pantalla, entrar/salir de fullscreen y grabación con archivo generado: aprobados.
 - WebKit 26.5 de Playwright con entrada de imagen simulada: detección real de MediaPipe, diez modos, filtro, tres tamaños y vista inmersiva: aprobados sin errores de JavaScript.
 - WebKit para Windows no expone la cámara ni grabación nativa en este entorno. No se probó la cámara física ni el guardado en iOS/macOS; la validación en dispositivos físicos sigue pendiente.
+
+Filtro actualizado: blanco y negro, contraste 1.16 y grano leve. Activado por defecto en todos los dispositivos. Se aplica al resultado completo y al video grabado; el toggle permite recuperar el color.
