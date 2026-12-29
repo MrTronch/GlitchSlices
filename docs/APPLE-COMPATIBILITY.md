@@ -9,7 +9,7 @@ Actualización local: 4 de noviembre de 2026. La publicación de GitHub Pages to
 - El elemento de cámara sigue renderizado, con reproducción inline y silenciada, sin mostrarse en la composición.
 - Al cambiar de cámara en Apple/móvil se libera la cámara anterior primero. La consulta de nombres de dispositivos no bloquea una cámara ya conectada.
 - MP4 se prioriza en Apple cuando el navegador lo admite. Al terminar aparece una vista previa con DESCARGAR y, si el dispositivo admite compartir archivos, COMPARTIR / GUARDAR.
-- La grabación conserva solo el canvas con efectos y filtro opcional; no contiene interfaz ni audio.
+- La grabación compone la cámara con los elementos de la interfaz. No contiene el texto informativo del proyecto ni audio; no utiliza permisos de captura de pantalla.
 - Pantalla completa utiliza la API disponible, o una vista inmersiva con salida visible cuando no está disponible.
 - Se reinicia correctamente el acceso a la cámara al regresar mediante el historial y se pausa la detección al ocultar la página.
 - El filtro de color tiene alternativa para navegadores sin CanvasRenderingContext2D.filter.

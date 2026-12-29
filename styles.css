@@ -34,3 +34,12 @@
 .immersive .gesture-status{bottom:max(12px,env(safe-area-inset-bottom))}
 body:not(.desktop-controls) .desktop-only{display:none}
 @media(max-height:540px){.desktop-controls .effects{width:64px}.desktop-controls .effect svg{width:20px;height:20px}.desktop-controls.immersive .effect svg{width:24px;height:24px}}
+
+/* The complete interface occupies the first screen; the project copy starts below. */
+.experience{height:calc(100svh - 50px);min-height:360px;display:flex;flex-direction:column}
+.experience .masthead,.experience .toolbar,.experience .options{flex-shrink:0}
+.experience .stage{flex:1;min-height:180px;height:auto;aspect-ratio:auto}
+.project-description{margin-top:48px;padding-bottom:24px}
+@media(max-width:768px){.experience{height:calc(100svh - 32px);min-height:360px}.project-description{margin-top:40px}}
+@media(max-height:540px) and (orientation:landscape){.experience{height:calc(100svh - 20px);min-height:300px}.experience .stage{min-height:160px}}
+.immersive .experience{height:100vh;height:100dvh;min-height:0}.immersive .experience .stage{min-height:0}

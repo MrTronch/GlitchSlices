@@ -1,3 +1,4 @@
+import {InterfaceRecording} from './interface-recording.js';
 import {totalRaisedFingers} from './hand-gestures.js';
 import {VisionClient} from './vision-client.js';
 import {appleBrowser,recordingMime} from './platform.js';
@@ -14,6 +15,7 @@ $('gestures').checked=state.gestures;
 $('gesture-mode').value=state.gestureMode;
 document.body.classList.toggle('desktop-controls',!mobile);
 const effectOrder=[2,3,1,4,5,6,7,8,9,10];
+const interfaceVideo=new InterfaceRecording($('experience'),output);
 const engine=new EffectsEngine(),dwell=new DwellSelector(900),fingerDwell=new DwellSelector(850);let visionClient=null,savedFile=null,savedName=null,recorder=null,chunks=[],recordStart=0,recordShape=null,toastTimer,exitTimer,initPromise,lastTick=performance.now(),lockedBlobURL=null;
 
 const buttons=effectOrder.map((original,i)=>{const button=document.createElement('button');button.type='button';button.className='effect';button.dataset.mode=i+1;button.setAttribute('aria-label',`EFECTO ${i+1}: ${names[original-1]}`);button.setAttribute('aria-pressed',String(i===0));button.innerHTML=`<span>${i+1}</span>${effectIcons[original-1]}`;button.addEventListener('click',()=>select(i+1));$('effects').append(button);return button;});
@@ -79,15 +81,16 @@ function handSelection(now){
  $('pointer').hidden=!point;if(point){$('pointer').style.left=`${point.x-rect.left}px`;$('pointer').style.top=`${point.y-rect.top}px`;}
  const selected=dwell.update(target,now);if(target)buttons[target-1].style.setProperty('--progress',String(dwell.progress));if(selected)select(selected);
 }
-async function tick(now){requestAnimationFrame(tick);if(document.hidden||!state.active||!state.workerReady||!video.videoWidth||video.readyState<2)return;ensureSize();if(state.auto&&now>=state.nextMode){select(state.mode%10+1,false);state.nextMode=now+state.autoSeconds*1000;}drawSource();const fresh=now-state.lastVision<800?state.vision:null;engine.render(source,output,fresh,effectOrder[state.mode-1],now,1.5);if(state.filter)applyGrain();if(!state.busy&&now-state.lastInference>=(mobile?135:100)&&video.currentTime!==state.lastVideoTime){state.busy=true;state.lastInference=now;state.lastVideoTime=video.currentTime;try{const data=await visionClient.analyze(source,{time:now,mode:effectOrder[state.mode-1],gestures:state.gestures,mobile});acceptVision(data);}catch(e){state.visionError=e.message;console.warn('Vision frame:',e.message);}finally{state.busy=false;}}handSelection(now);state.fps=state.fps*.9+1000/Math.max(1,now-lastTick)*.1;lastTick=now;state.frames++;if(state.recording){const elapsed=Math.floor((now-recordStart)/1000);$('record-time').textContent=`${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;}}
+async function tick(now){requestAnimationFrame(tick);if(document.hidden||!state.active||!state.workerReady||!video.videoWidth||video.readyState<2)return;ensureSize();if(state.auto&&now>=state.nextMode){select(state.mode%10+1,false);state.nextMode=now+state.autoSeconds*1000;}drawSource();const fresh=now-state.lastVision<800?state.vision:null;engine.render(source,output,fresh,effectOrder[state.mode-1],now,1.5);if(state.filter)applyGrain();if(state.recording)interfaceVideo.draw();if(!state.busy&&now-state.lastInference>=(mobile?135:100)&&video.currentTime!==state.lastVideoTime){state.busy=true;state.lastInference=now;state.lastVideoTime=video.currentTime;try{const data=await visionClient.analyze(source,{time:now,mode:effectOrder[state.mode-1],gestures:state.gestures,mobile});acceptVision(data);}catch(e){state.visionError=e.message;console.warn('Vision frame:',e.message);}finally{state.busy=false;}}handSelection(now);state.fps=state.fps*.9+1000/Math.max(1,now-lastTick)*.1;lastTick=now;state.frames++;if(state.recording){const elapsed=Math.floor((now-recordStart)/1000);$('record-time').textContent=`${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;}}
 function downloadRecording(){if(!lockedBlobURL)return;const link=document.createElement('a');link.href=lockedBlobURL;link.download=savedName;document.body.append(link);link.click();link.remove();}
-function startRecording(){
- if(!state.active||state.recording)return;
+async function startRecording(){
+ if(!state.active||state.recording||state.preparingRecord)return;
  const mime=recordingMime(globalThis.MediaRecorder,apple);
  if(!mime||typeof output.captureStream!=='function'){toast('ESTE NAVEGADOR NO ADMITE GRABAR EL VIDEO.');return;}
- let stream;
+ let stream;state.preparingRecord=true;
  try{
-  recordShape=[output.width,output.height];stream=output.captureStream(30);
+  const capture=await interfaceVideo.prepare(mobile);if(!state.active)throw Error('LA CÁMARA SE DETUVO. REINTENTA.');
+  recordShape=[output.width,output.height];stream=capture.captureStream(30);
   const instance=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:mobile?2000000:4000000});recorder=instance;
   const parts=[];
   instance.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
@@ -102,9 +105,9 @@ function startRecording(){
    $('saved-dialog').showModal();if(!apple)downloadRecording();
   };
   instance.start(1000);state.recording=true;recordStart=performance.now();$('record').setAttribute('aria-pressed','true');$('record').setAttribute('aria-label','Detener y guardar video');$('record-time').hidden=false;
- }catch(e){stream?.getTracks().forEach(t=>t.stop());recordShape=null;toast(errorMessage(e));}
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());recordShape=null;toast(errorMessage(e));}finally{state.preparingRecord=false;}
 }
-function stopRecording(){if(recorder&&recorder.state!=='inactive')recorder.stop();state.recording=false;recordShape=null;$('record').setAttribute('aria-pressed','false');$('record').setAttribute('aria-label','Grabar video');$('record-time').hidden=true;}
+function stopRecording(){if(state.recording)interfaceVideo.draw();if(recorder&&recorder.state!=='inactive')recorder.stop();state.recording=false;recordShape=null;$('record').setAttribute('aria-pressed','false');$('record').setAttribute('aria-label','Grabar video');$('record-time').hidden=true;}
 $('download-video').addEventListener('click',downloadRecording);
 $('share-video').addEventListener('click',async()=>{if(!savedFile)return;try{await navigator.share({files:[savedFile],title:'GLITCH SLICES'});}catch(e){if(e.name!=='AbortError')toast('USA DESCARGAR PARA GUARDAR EL VIDEO.');}});
 function immersive(enabled){document.body.classList.toggle('immersive',enabled);$('exit').hidden=!enabled;}

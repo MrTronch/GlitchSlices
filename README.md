@@ -20,7 +20,7 @@ No necesitas instalar una aplicación. Abre la web, activa la cámara y permite 
 - **En desktop, GESTOS comienza activado en DEDOS (1–10).** En opciones puedes elegir APUNTAR (índice sobre un botón durante 900 ms) o DEDOS (suma de ambas manos, de 1 a 10, mantenida 850 ms). En móvil se usa tap.
 - **Graba tu composición** y vuelve a pulsar el botón para detener y guardar el video.
 
-La grabación incluye la imagen con efectos y el filtro si está activo. No incluye botones, textos de interfaz ni audio.
+La grabación incluye la cámara con efectos, el título, la firma, los botones de efectos y los controles visibles. El filtro se aplica a la cámara; la interfaz conserva sus colores. No incluye el texto informativo del proyecto ni audio.
 
 ## Diez efectos
 
@@ -97,6 +97,7 @@ Ver [validación del proyecto](docs/VALIDACION.md) y [compatibilidad Apple](docs
 
 - `index.html` y `styles.css`: interfaz adaptable, controles y animaciones.
 - `src/app.js`: cámara, interacción y grabación.
+- `src/interface-recording.js`: composición del video con interfaz, sin captura de pantalla.
 - `src/effects.js` y `src/body-slices.js`: composiciones y recortes.
 - `src/vision-client.js`, `src/vision-runtime.js` y `src/vision-worker.js`: detección y alternativas de compatibilidad.
 - `assets/`: recursos gráficos y tipografía.
@@ -121,3 +122,5 @@ MediaPipe, sus modelos y los recursos de terceros conservan sus respectivas lice
 ### Selector desktop
 
 Los diez efectos aparecen en una sola columna vertical en el lateral derecho, también en pantalla completa. En ventanas de poca altura el selector permite desplazamiento vertical. Los controles por teclado y clic continúan disponibles. El reconocimiento de dedos necesita que las manos estén visibles y con buena iluminación.
+
+La primera pantalla muestra la experiencia completa. El texto descriptivo queda más abajo, al desplazarse.
