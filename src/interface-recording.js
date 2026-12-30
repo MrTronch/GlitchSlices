@@ -1,11 +1,12 @@
+import {performanceProfile} from './performance.js';
 // Paint only the app interface into the video, without screen-capture permissions.
 // Camera frames stay live; SVG icons are rasterized once and reused.
 export class InterfaceRecording{
  constructor(root,video){this.root=root;this.video=video;this.canvas=document.createElement('canvas');this.ctx=this.canvas.getContext('2d');this.images=new Map();this.layout=null;this.measured=0;}
- async prepare(mobile){
+ async prepare(mobile,light=false){
   await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1200))]);
   await Promise.all([...this.root.querySelectorAll('svg')].flatMap(svg=>['#141512','#f0ff32'].map(color=>this.icon(svg,color))));
-  this.measure();const r=this.layout.root,scale=Math.min(1,(mobile?960:1440)/Math.max(r.width,r.height));this.canvas.width=Math.max(2,Math.round(r.width*scale/2)*2);this.canvas.height=Math.max(2,Math.round(r.height*scale/2)*2);this.draw();return this.canvas;
+  this.measure();const r=this.layout.root,scale=Math.min(1,performanceProfile(light,mobile).recordLimit/Math.max(r.width,r.height));this.canvas.width=Math.max(2,Math.round(r.width*scale/2)*2);this.canvas.height=Math.max(2,Math.round(r.height*scale/2)*2);this.draw();return this.canvas;
  }
  iconKey(svg,color){this.ctx.fillStyle=color;color=this.ctx.fillStyle;const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','64');clone.setAttribute('height','64');clone.setAttribute('style',`color:${color};stroke:${color};fill:none;stroke-width:${getComputedStyle(svg).strokeWidth||1.5}`);return new XMLSerializer().serializeToString(clone);}
  icon(svg,color){const key=this.iconKey(svg,color);if(!this.images.has(key)){const image=new Image();const ready=new Promise(resolve=>{image.onload=image.onerror=resolve;});image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(key);this.images.set(key,{image,ready});}return this.images.get(key).ready;}

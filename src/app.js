@@ -1,3 +1,4 @@
+import {performanceProfile,FrameClock} from './performance.js';
 import {InterfaceRecording} from './interface-recording.js';
 import {totalRaisedFingers} from './hand-gestures.js';
 import {VisionClient} from './vision-client.js';
@@ -9,13 +10,14 @@ const $=id=>document.getElementById(id),video=$('video'),output=$('output'),stag
 const canvasFilterSupported='filter' in input;
 const apple=appleBrowser();
 const mobile=matchMedia("(pointer:coarse)").matches||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
-const state={filter:true,mode:1,autoSeconds:8,auto:false,mirror:true,gestures:!mobile,gestureMode:'fingers',stream:null,active:false,recording:false,facing:'user',vision:null,lastVision:0,nextMode:0,worker:null,workerReady:false,busy:false,lastInference:0,lastVideoTime:-1,frames:0,fps:0};
+const state={light:false,filter:true,mode:1,autoSeconds:8,auto:false,mirror:true,gestures:!mobile,gestureMode:'fingers',stream:null,active:false,recording:false,facing:'user',vision:null,lastVision:0,nextMode:0,worker:null,workerReady:false,busy:false,lastInference:0,lastVideoTime:-1,frames:0,fps:0};
 $('filter').checked=state.filter;
+$('light-mode').checked=state.light;
 $('gestures').checked=state.gestures;
 $('gesture-mode').value=state.gestureMode;
 document.body.classList.toggle('desktop-controls',!mobile);
 const effectOrder=[2,3,1,4,5,6,7,8,9,10];
-const interfaceVideo=new InterfaceRecording($('experience'),output);
+const interfaceVideo=new InterfaceRecording($('experience'),output),lightClock=new FrameClock(12);
 const engine=new EffectsEngine(),dwell=new DwellSelector(900),fingerDwell=new DwellSelector(850);let visionClient=null,savedFile=null,savedName=null,recorder=null,chunks=[],recordStart=0,recordShape=null,toastTimer,exitTimer,initPromise,lastTick=performance.now(),lockedBlobURL=null;
 
 const buttons=effectOrder.map((original,i)=>{const button=document.createElement('button');button.type='button';button.className='effect';button.dataset.mode=i+1;button.setAttribute('aria-label',`EFECTO ${i+1}: ${names[original-1]}`);button.setAttribute('aria-pressed',String(i===0));button.innerHTML=`<span>${i+1}</span>${effectIcons[original-1]}`;button.addEventListener('click',()=>select(i+1));$('effects').append(button);return button;});
@@ -56,7 +58,7 @@ async function openCamera(deviceId){
 }
 async function enumerateCameras(){const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const current=state.stream?.getVideoTracks()[0].getSettings?.().deviceId;$('device').replaceChildren(...devices.map((d,i)=>{const option=document.createElement('option');option.value=d.deviceId;option.textContent=(d.label||`CÁMARA ${i+1}`).toUpperCase();option.selected=d.deviceId===current;return option;}));}
 async function start(){if(state.loading)return;state.loading=true;$('start').disabled=true;$('status').textContent='PREPARANDO CÁMARA Y DETECCIÓN…';try{await Promise.all([workerInit(),openCamera()]);$('welcome').hidden=true;$('record').disabled=typeof MediaRecorder==='undefined'||!output.captureStream;try{await fetch('./assets/logo.png',{method:'HEAD'}).then(async r=>{if(!r.ok)return;$('intro-logo').src='./assets/logo.png';$('intro').hidden=false;setTimeout(()=>{$('intro').classList.add('fade');setTimeout(()=>$('intro').hidden=true,700);},1000);});}catch{} }catch(e){state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;state.active=false;$('status').textContent=errorMessage(e);$('start').disabled=false;}finally{state.loading=false;}}
-function ensureSize(){const rect=stage.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);let w,h;if(state.recording&&recordShape){[w,h]=recordShape;}else{w=Math.min(mobile?640:960,Math.max(320,Math.round(rect.width)));h=Math.round(w/aspect);const cap=mobile?640:1280;if(h>cap){w=Math.round(w*cap/h);h=cap;}}if(output.width!==w||output.height!==h){output.width=w;output.height=h;source.width=w;source.height=h;state.lastReset=performance.now();reset();}}
+function ensureSize(){const rect=stage.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);let w,h;if(state.recording&&recordShape){[w,h]=recordShape;}else{const profile=performanceProfile(state.light,mobile);w=Math.min(profile.width,Math.max(320,Math.round(rect.width)));h=Math.round(w/aspect);const cap=profile.height;if(h>cap){w=Math.round(w*cap/h);h=cap;}}if(output.width!==w||output.height!==h){output.width=w;output.height=h;source.width=w;source.height=h;state.lastReset=performance.now();reset();}}
 const grain=document.createElement('canvas');grain.width=grain.height=128;const gx=grain.getContext('2d'),noise=gx.createImageData(128,128);for(let i=0;i<noise.data.length;i+=4){const v=Math.random()> .5?255:0;noise.data[i]=noise.data[i+1]=noise.data[i+2]=v;noise.data[i+3]=10;}gx.putImageData(noise,0,0);function applyGrain(){const ctx=output.getContext('2d');
  // Apply the look after the effects so reflections and temporal slices stay monochrome too.
  if(canvasFilterSupported){ctx.save();ctx.filter='grayscale(1) contrast(1.16)';ctx.drawImage(output,0,0);ctx.restore();}
@@ -81,17 +83,29 @@ function handSelection(now){
  $('pointer').hidden=!point;if(point){$('pointer').style.left=`${point.x-rect.left}px`;$('pointer').style.top=`${point.y-rect.top}px`;}
  const selected=dwell.update(target,now);if(target)buttons[target-1].style.setProperty('--progress',String(dwell.progress));if(selected)select(selected);
 }
-async function tick(now){requestAnimationFrame(tick);if(document.hidden||!state.active||!state.workerReady||!video.videoWidth||video.readyState<2)return;ensureSize();if(state.auto&&now>=state.nextMode){select(state.mode%10+1,false);state.nextMode=now+state.autoSeconds*1000;}drawSource();const fresh=now-state.lastVision<800?state.vision:null;engine.render(source,output,fresh,effectOrder[state.mode-1],now,1.5);if(state.filter)applyGrain();if(state.recording)interfaceVideo.draw();if(!state.busy&&now-state.lastInference>=(mobile?135:100)&&video.currentTime!==state.lastVideoTime){state.busy=true;state.lastInference=now;state.lastVideoTime=video.currentTime;try{const data=await visionClient.analyze(source,{time:now,mode:effectOrder[state.mode-1],gestures:state.gestures,mobile});acceptVision(data);}catch(e){state.visionError=e.message;console.warn('Vision frame:',e.message);}finally{state.busy=false;}}handSelection(now);state.fps=state.fps*.9+1000/Math.max(1,now-lastTick)*.1;lastTick=now;state.frames++;if(state.recording){const elapsed=Math.floor((now-recordStart)/1000);$('record-time').textContent=`${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;}}
+function tick(now){
+ requestAnimationFrame(tick);
+ if(document.hidden||!state.active||!state.workerReady||!video.videoWidth||video.readyState<2)return;
+ ensureSize();
+ if(state.auto&&now>=state.nextMode){select(state.mode%10+1,false);state.nextMode=now+state.autoSeconds*1000;}
+ const profile=performanceProfile(state.light,mobile),renderDue=!state.light||lightClock.due(now),inferenceDue=!state.busy&&now-state.lastInference>=profile.inferenceMs&&video.currentTime!==state.lastVideoTime;
+ if(renderDue||inferenceDue)drawSource();
+ if(renderDue){const fresh=now-state.lastVision<800?state.vision:null;engine.light=state.light;engine.render(source,output,fresh,effectOrder[state.mode-1],now,1.5);if(state.filter)applyGrain();if(state.recording)interfaceVideo.draw();state.fps=state.fps*.9+1000/Math.max(1,now-lastTick)*.1;lastTick=now;state.frames++;}
+ // Gesture selection is checked on every animation frame, independent of effect redraws.
+ handSelection(now);
+ if(inferenceDue){state.busy=true;state.lastInference=now;state.lastVideoTime=video.currentTime;visionClient.analyze(source,{time:now,mode:effectOrder[state.mode-1],gestures:state.gestures,mobile,light:state.light}).then(acceptVision).catch(e=>{state.visionError=e.message;console.warn('Vision frame:',e.message);}).finally(()=>{state.busy=false;});}
+ if(state.recording){const elapsed=Math.floor((now-recordStart)/1000);$('record-time').textContent=`${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;}
+}
 function downloadRecording(){if(!lockedBlobURL)return;const link=document.createElement('a');link.href=lockedBlobURL;link.download=savedName;document.body.append(link);link.click();link.remove();}
 async function startRecording(){
  if(!state.active||state.recording||state.preparingRecord)return;
  const mime=recordingMime(globalThis.MediaRecorder,apple);
  if(!mime||typeof output.captureStream!=='function'){toast('ESTE NAVEGADOR NO ADMITE GRABAR EL VIDEO.');return;}
- let stream;state.preparingRecord=true;
+ let stream;state.preparingRecord=true;$('light-mode').disabled=true;
  try{
-  const capture=await interfaceVideo.prepare(mobile);if(!state.active)throw Error('LA CÁMARA SE DETUVO. REINTENTA.');
-  recordShape=[output.width,output.height];stream=capture.captureStream(30);
-  const instance=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:mobile?2000000:4000000});recorder=instance;
+  const capture=await interfaceVideo.prepare(mobile,state.light);if(!state.active)throw Error('LA CÁMARA SE DETUVO. REINTENTA.');
+  recordShape=[output.width,output.height];stream=capture.captureStream(performanceProfile(state.light,mobile).fps);
+  const instance=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:state.light?(mobile?1200000:1800000):(mobile?2000000:4000000)});recorder=instance;
   const parts=[];
   instance.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
   instance.onerror=()=>{toast('NO SE PUDO COMPLETAR LA GRABACIÓN.');stopRecording();};
@@ -105,9 +119,9 @@ async function startRecording(){
    $('saved-dialog').showModal();if(!apple)downloadRecording();
   };
   instance.start(1000);state.recording=true;recordStart=performance.now();$('record').setAttribute('aria-pressed','true');$('record').setAttribute('aria-label','Detener y guardar video');$('record-time').hidden=false;
- }catch(e){stream?.getTracks().forEach(t=>t.stop());recordShape=null;toast(errorMessage(e));}finally{state.preparingRecord=false;}
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());recordShape=null;toast(errorMessage(e));}finally{state.preparingRecord=false;$('light-mode').disabled=state.recording;}
 }
-function stopRecording(){if(state.recording)interfaceVideo.draw();if(recorder&&recorder.state!=='inactive')recorder.stop();state.recording=false;recordShape=null;$('record').setAttribute('aria-pressed','false');$('record').setAttribute('aria-label','Grabar video');$('record-time').hidden=true;}
+function stopRecording(){if(state.recording)interfaceVideo.draw();if(recorder&&recorder.state!=='inactive')recorder.stop();state.recording=false;recordShape=null;$('light-mode').disabled=false;$('record').setAttribute('aria-pressed','false');$('record').setAttribute('aria-label','Grabar video');$('record-time').hidden=true;}
 $('download-video').addEventListener('click',downloadRecording);
 $('share-video').addEventListener('click',async()=>{if(!savedFile)return;try{await navigator.share({files:[savedFile],title:'GLITCH SLICES'});}catch(e){if(e.name!=='AbortError')toast('USA DESCARGAR PARA GUARDAR EL VIDEO.');}});
 function immersive(enabled){document.body.classList.toggle('immersive',enabled);$('exit').hidden=!enabled;}
@@ -115,6 +129,7 @@ async function full(){if(document.body.classList.contains('immersive')){if(docum
 $('start').addEventListener('click',start);
 $('auto').addEventListener('change',e=>{state.auto=e.target.checked;state.nextMode=performance.now()+state.autoSeconds*1000;dwell.reset();});
 $('auto-seconds').addEventListener('input',e=>{state.autoSeconds=Number(e.target.value);$('auto-value').textContent=state.autoSeconds+' S';if(state.auto)state.nextMode=performance.now()+state.autoSeconds*1000;});
+$('light-mode').addEventListener('change',e=>{state.light=e.target.checked;lightClock.reset();engine.reset();if(state.active)ensureSize();});
 $('filter').addEventListener('change',e=>{state.filter=e.target.checked;engine.reset();});
 $('mirror').addEventListener('change',e=>{state.mirror=e.target.checked;state.lastReset=performance.now();reset();});
 $('gestures').addEventListener('change',e=>{state.gestures=e.target.checked;dwell.reset();fingerDwell.reset();$('pointer').hidden=true;});
@@ -135,7 +150,7 @@ window.addEventListener('pageshow',()=>{if(!state.active){$('welcome').hidden=fa
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state.recording)stopRecording();}else if(state.active){video.play().catch(()=>{state.active=false;$('welcome').hidden=false;$('start').disabled=false;});}});
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');let glitchTimer;function titleGlitch(){glitchTimer=setTimeout(()=>{if(!reduced.matches&&!document.hidden){document.querySelector('h1').classList.add('glitch');setTimeout(()=>document.querySelector('h1').classList.remove('glitch'),1100);}titleGlitch();},4000+Math.random()*4000);}titleGlitch();requestAnimationFrame(tick);
 // Read-only diagnostics for local acceptance tests; no camera imagery is exposed.
-window.glitchDiagnostics=()=>({mode:state.mode,recording:state.recording,streamId:state.stream?.id,canvas:[output.width,output.height],visionReady:state.workerReady,visionBackend:visionClient?.mode,visionError:state.visionError,hasFace:Boolean(state.vision?.mesh),hasPose:Boolean(state.vision?.pose),handsCount:state.vision?.hands?.length||0,mask:Boolean(state.vision?.mask),history:engine.history.length,stats:{...engine.stats}});
+window.glitchDiagnostics=()=>({mode:state.mode,light:state.light,targetFps:state.light?12:null,recordingFps:state.light?12:30,renderedFrames:state.frames,recording:state.recording,streamId:state.stream?.id,canvas:[output.width,output.height],visionReady:state.workerReady,visionBackend:visionClient?.mode,visionError:state.visionError,hasFace:Boolean(state.vision?.mesh),hasPose:Boolean(state.vision?.pose),handsCount:state.vision?.hands?.length||0,mask:Boolean(state.vision?.mask),history:engine.history.length,stats:{...engine.stats}});
 
 
 

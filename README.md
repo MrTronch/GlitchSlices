@@ -44,6 +44,7 @@ La grabación incluye la cámara con efectos, el título, la firma, los botones 
 | **1–9 / 0** | Seleccionar los efectos 1–9 / 10 en computadora. |
 | **AUTO** | Cambiar de efecto automáticamente, con intervalo de 4 a 12 segundos. |
 | **ESPEJO / tecla F** | Invertir horizontalmente la cámara. |
+| **MODO LIGERO · 12 FPS** | Menor resolución, efectos y grabación a 12 FPS y cristal simplificado. Desactivado por defecto; se cambia antes de grabar. |
 | **FILTRO** | Blanco y negro, contraste ligeramente aumentado y grano suave. Comienza activado en móvil y escritorio. |
 | **GESTOS** | Activo por defecto en desktop en DEDOS (1–10). Puedes cambiar a APUNTAR desde CONTROL DE MANO. En móvil se mantiene el tap. |
 | **Tecla T** | Activar o desactivar AUTO. |
@@ -124,3 +125,7 @@ MediaPipe, sus modelos y los recursos de terceros conservan sus respectivas lice
 Los diez efectos aparecen en una sola columna vertical en el lateral derecho, también en pantalla completa. En ventanas de poca altura el selector permite desplazamiento vertical. Los controles por teclado y clic continúan disponibles. El reconocimiento de dedos necesita que las manos estén visibles y con buena iluminación.
 
 La primera pantalla muestra la experiencia completa. El texto descriptivo queda más abajo, al desplazarse.
+
+### Modo ligero
+
+MODO LIGERO · 12 FPS reduce la resolución y limita el dibujo de los efectos a 12 imágenes por segundo. La detección de manos conserva su frecuencia habitual y la selección se comprueba independientemente del dibujo. El cristal usa reflejos de menor resolución y actualizaciones más espaciadas. La grabación mantiene la interfaz y se captura a 12 FPS, con menor resolución y bitrate. El toggle se bloquea durante la grabación para mantener constante la tasa del archivo. Al detenerla puede desactivarse para volver al modo normal.

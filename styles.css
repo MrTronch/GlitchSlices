@@ -43,3 +43,5 @@ body:not(.desktop-controls) .desktop-only{display:none}
 @media(max-width:768px){.experience{height:calc(100svh - 32px);min-height:360px}.project-description{margin-top:40px}}
 @media(max-height:540px) and (orientation:landscape){.experience{height:calc(100svh - 20px);min-height:300px}.experience .stage{min-height:160px}}
 .immersive .experience{height:100vh;height:100dvh;min-height:0}.immersive .experience .stage{min-height:0}
+
+.option-toggles label:has(input:disabled){opacity:.55;cursor:not-allowed}
